@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not Found - PollHub{% endblock %}
+{% block content %}
+<div class="empty-state">
+    <h1>Poll Not Found</h1>
+    <p>This poll doesn't exist or may have been removed.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Back to Home</a>
+</div>
+{% endblock %}

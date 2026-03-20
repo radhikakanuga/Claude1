@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Create Poll - PollHub{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h1>Create a New Poll</h1>
+
+    {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('create') }}" id="create-form">
+        <div class="form-group">
+            <label for="title">Question</label>
+            <input type="text" id="title" name="title" placeholder="What do you want to ask?" required maxlength="200">
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description (optional)</label>
+            <textarea id="description" name="description" placeholder="Add more context..." rows="2" maxlength="500"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Poll Type</label>
+            <div class="radio-group">
+                <label class="radio-label">
+                    <input type="radio" name="poll_type" value="single" checked>
+                    <span>Single choice</span>
+                </label>
+                <label class="radio-label">
+                    <input type="radio" name="poll_type" value="multi">
+                    <span>Multiple choice</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Options</label>
+            <div id="options-container">
+                <div class="option-row">
+                    <input type="text" name="options" placeholder="Option 1" required maxlength="100">
+                </div>
+                <div class="option-row">
+                    <input type="text" name="options" placeholder="Option 2" required maxlength="100">
+                </div>
+            </div>
+            <button type="button" id="add-option" class="btn btn-secondary btn-sm">+ Add Option</button>
+        </div>
+
+        <div class="form-group">
+            <label for="expires_in">Expires in</label>
+            <select id="expires_in" name="expires_in">
+                <option value="">Never</option>
+                <option value="1">1 hour</option>
+                <option value="6">6 hours</option>
+                <option value="24">1 day</option>
+                <option value="72">3 days</option>
+                <option value="168">1 week</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg">Create Poll</button>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('add-option').addEventListener('click', function() {
+    const container = document.getElementById('options-container');
+    const count = container.children.length;
+    if (count >= 10) return;
+    const row = document.createElement('div');
+    row.className = 'option-row';
+    row.innerHTML = `
+        <input type="text" name="options" placeholder="Option ${count + 1}" maxlength="100">
+        <button type="button" class="btn-remove" onclick="this.parentElement.remove()">&times;</button>
+    `;
+    container.appendChild(row);
+});
+</script>
+{% endblock %}

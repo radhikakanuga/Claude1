@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}PollHub - Create & Share Polls{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h1>Create and Share Polls Instantly</h1>
+    <p>Build polls, share them with anyone, and watch results update in real-time.</p>
+    <a href="{{ url_for('create') }}" class="btn btn-primary btn-lg">Create a Poll</a>
+</div>
+
+<section class="polls-section">
+    <h2>Recent Polls</h2>
+    {% if polls %}
+    <div class="polls-grid">
+        {% for poll in polls %}
+        <a href="{{ url_for('view_poll', poll_id=poll.id) }}" class="poll-card">
+            <div class="poll-card-header">
+                <span class="poll-type-badge {{ poll.poll_type }}">
+                    {{ "Multi-choice" if poll.poll_type == "multi" else "Single choice" }}
+                </span>
+                {% if poll.expired %}
+                <span class="poll-status expired">Expired</span>
+                {% elif poll.expires_at %}
+                <span class="poll-status active">Active</span>
+                {% endif %}
+            </div>
+            <h3>{{ poll.title }}</h3>
+            {% if poll.description %}
+            <p class="poll-description">{{ poll.description }}</p>
+            {% endif %}
+            <div class="poll-meta">
+                <span>Created {{ poll.created_at[:10] }}</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>No polls yet. Be the first to create one!</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

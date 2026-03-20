@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ poll.title }} - PollHub{% endblock %}
+
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="poll-container">
+    <div class="poll-header">
+        <h1>{{ poll.title }}</h1>
+        {% if poll.description %}
+        <p class="poll-description">{{ poll.description }}</p>
+        {% endif %}
+        <div class="poll-info">
+            <span class="poll-type-badge {{ poll.poll_type }}">
+                {{ "Multi-choice" if poll.poll_type == "multi" else "Single choice" }}
+            </span>
+            {% if poll.expired %}
+            <span class="poll-status expired">Expired</span>
+            {% elif poll.expires_at %}
+            <span class="poll-status active">Active</span>
+            {% endif %}
+            <span class="vote-count" id="total-votes">{{ total_votes }} vote{{ "s" if total_votes != 1 }}</span>
+        </div>
+    </div>
+
+    <div class="share-bar">
+        <label>Share this poll:</label>
+        <input type="text" id="share-url" readonly value="{{ request.url }}">
+        <button class="btn btn-secondary btn-sm" onclick="copyShareUrl()">Copy</button>
+    </div>
+
+    {% if not has_voted and not poll.expired %}
+    <form method="POST" action="{{ url_for('vote', poll_id=poll.id) }}" class="vote-form">
+        {% for option in options %}
+        <label class="vote-option">
+            <input type="{{ 'checkbox' if poll.poll_type == 'multi' else 'radio' }}"
+                   name="{{ 'option_ids' if poll.poll_type == 'multi' else 'option_id' }}"
+                   value="{{ option.id }}" {{ 'required' if poll.poll_type == 'single' }}>
+            <span class="vote-option-text">{{ option.text }}</span>
+        </label>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-lg">Vote</button>
+    </form>
+    {% endif %}
+
+    <div class="results-container" id="results">
+        <h2>Results</h2>
+        {% for result in results %}
+        <div class="result-bar" data-option-id="{{ result.id }}">
+            <div class="result-info">
+                <span class="result-text">{{ result.text }}</span>
+                <span class="result-count">{{ result.vote_count }} vote{{ "s" if result.vote_count != 1 }}</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: {{ (result.vote_count / total_votes * 100) if total_votes > 0 else 0 }}%"></div>
+            </div>
+            <span class="result-percent">{{ "%.0f"|format((result.vote_count / total_votes * 100) if total_votes > 0 else 0) }}%</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const socket = io();
+    const pollId = "{{ poll.id }}";
+
+    socket.on('connect', function() {
+        socket.emit('join_poll', {poll_id: pollId});
+    });
+
+    socket.on('results_update', function(data) {
+        const totalVotes = data.total_votes;
+        document.getElementById('total-votes').textContent =
+            totalVotes + ' vote' + (totalVotes !== 1 ? 's' : '');
+
+        data.results.forEach(function(result) {
+            const bar = document.querySelector(`[data-option-id="${result.id}"]`);
+            if (!bar) return;
+            const pct = totalVotes > 0 ? (result.vote_count / totalVotes * 100) : 0;
+            bar.querySelector('.result-count').textContent =
+                result.vote_count + ' vote' + (result.vote_count !== 1 ? 's' : '');
+            bar.querySelector('.progress-fill').style.width = pct + '%';
+            bar.querySelector('.result-percent').textContent = Math.round(pct) + '%';
+        });
+    });
+
+    function copyShareUrl() {
+        const input = document.getElementById('share-url');
+        input.select();
+        navigator.clipboard.writeText(input.value);
+    }
+</script>
+{% endblock %}
